@@ -120,20 +120,21 @@ ext {
 
     def releaseVersion = modulesNeedingJava11.any { projectPath == it } ? minClientJavaVersion : minNonClientJavaVersion
 
-    options.compilerArgs << "-encoding" << "UTF-8"
+    options.compilerArgs.add("-encoding")
+    options.compilerArgs.add("UTF-8")
     options.release = releaseVersion
 
     if (name in ["compileTestJava", "compileTestScala"]) {
-      options.compilerArgs << "-parameters"
+      options.compilerArgs.add("-parameters")
     } else if (name in ["compileJava", "compileScala"]) {
-      options.compilerArgs << "-Xlint:all"
-      options.compilerArgs << "-Xlint:-serial"
-      options.compilerArgs << "-Xlint:-try"
-      options.compilerArgs << "-Werror"
+      options.compilerArgs.add("-Xlint:all")
+      options.compilerArgs.add("-Xlint:-serial")
+      options.compilerArgs.add("-Xlint:-try")
+      options.compilerArgs.add("-Werror")
       if (userKeepAliveMode == KeepAliveMode.SESSION){
         // Suppress warning triggered under keepAliveMode=SESSION during joint compilation
         // Unexpected javac output: warning: [path] bad path element ".../core/build/classes/java/main": no such file or directory
-        options.compilerArgs << "-Xlint:-path"
+        options.compilerArgs.add("-Xlint:-path")
       }
     }
   }
@@ -804,7 +805,7 @@ subprojects {
 
     // See README.md for details on this option and the meaning of each value
     if (userScalaOptimizerMode.equals("method"))
-      scalaCompileOptions.additionalParameters += ["-opt:l:method"]
+      scalaCompileOptions.additionalParameters.add("-opt:l:method")
     else if (userScalaOptimizerMode.startsWith("inline-")) {
       List<String> inlineFrom = ["-opt-inline-from:org.apache.kafka.**"]
       if (project.name.equals('core'))
@@ -812,19 +813,19 @@ subprojects {
       if (userScalaOptimizerMode.equals("inline-scala"))
         inlineFrom.add("-opt-inline-from:scala.**")
 
-      scalaCompileOptions.additionalParameters += ["-opt:l:inline"]
-      scalaCompileOptions.additionalParameters += inlineFrom
+      scalaCompileOptions.additionalParameters.add("-opt:l:inline")
+      scalaCompileOptions.additionalParameters.addAll(inlineFrom)
     }
 
-    scalaCompileOptions.additionalParameters += ["-opt-warnings", "-Xlint:strict-unsealed-patmat"]
+    scalaCompileOptions.additionalParameters.addAll(["-opt-warnings", "-Xlint:strict-unsealed-patmat"])
     // Scala 2.13.2 introduces compiler warnings suppression, which is a pre-requisite for -Xfatal-warnings
-    scalaCompileOptions.additionalParameters += ["-Xfatal-warnings"]
-    scalaCompileOptions.additionalParameters += ["--release", String.valueOf(releaseVersion)]
+    scalaCompileOptions.additionalParameters.add("-Xfatal-warnings")
+    scalaCompileOptions.additionalParameters.addAll(["--release", String.valueOf(releaseVersion)])
 
     // Gradle does not support the `release` configuration when performing joint Java-Scala compilation.
     // For more details, refer to https://github.com/gradle/gradle/issues/13762.
     // As a result, we need to explicitly configure the Scala compiler with this setting.
-    options.compilerArgs += ["--release", String.valueOf(releaseVersion)]
+    options.compilerArgs.addAll(["--release", String.valueOf(releaseVersion)])
 
     configureJavaCompiler(name, options, project.path)
 
@@ -2169,7 +2170,7 @@ project(':clients:clients-integration-tests') {
     testImplementation project(':raft')
     testImplementation project(':server')
     testImplementation project(':storage')
-    testImplementation project(':core').sourceSets.test.output
+    testImplementation rootProject.project(':core').sourceSets.test.output
     testImplementation testFixtures(project(':clients'))
     implementation project(':server-common')
     testImplementation testFixtures(project(':server-common'))
@@ -2468,7 +2469,7 @@ project(':storage') {
     testImplementation project(':clients')
     testImplementation testFixtures(project(':clients'))
     testImplementation project(':core')
-    testImplementation project(':core').sourceSets.test.output
+    testImplementation rootProject.project(':core').sourceSets.test.output
     testImplementation testFixtures(project(':storage:storage-api'))
     testImplementation project(':metadata')
     testImplementation project(':test-common:test-common-internal-api')
@@ -2670,7 +2671,7 @@ project(':tools') {
     testImplementation project(':server')
     testImplementation project(':core')
     testImplementation testFixtures(project(':server'))
-    testImplementation project(':core').sourceSets.test.output
+    testImplementation rootProject.project(':core').sourceSets.test.output
     testImplementation project(':test-common:test-common-internal-api')
     testImplementation project(':test-common:test-common-runtime')
     testImplementation project(':server-common')
@@ -2678,11 +2679,11 @@ project(':tools') {
     testImplementation project(':connect:api')
     testImplementation project(':connect:runtime')
     testImplementation testFixtures(project(':connect:runtime'))
-    testImplementation project(':storage:storage-api').sourceSets.main.output
+    testImplementation rootProject.project(':storage:storage-api').sourceSets.main.output
     testImplementation testFixtures(project(':storage'))
     testImplementation project(':streams')
-    testImplementation project(':streams').sourceSets.test.output
-    testImplementation project(':streams:integration-tests').sourceSets.test.output
+    testImplementation rootProject.project(':streams').sourceSets.test.output
+    testImplementation rootProject.project(':streams:integration-tests').sourceSets.test.output
     testImplementation libs.junitJupiter
     testImplementation libs.mockitoCore
     testImplementation libs.mockitoJunitJupiter // supports MockitoExtension
@@ -2996,7 +2997,7 @@ project(':streams:streams-scala') {
     api project(':streams')
 
     api libs.scalaLibrary
-    testImplementation project(':streams').sourceSets.test.output
+    testImplementation rootProject.project(':streams').sourceSets.test.output
     testImplementation testFixtures(project(':clients'))
     testImplementation project(':streams:test-utils')
 
@@ -3055,7 +3056,7 @@ project(':streams:integration-tests') {
     testImplementation project(':server-common')
     testImplementation testFixtures(project(':server-common'))
     testImplementation project(':storage')
-    testImplementation project(':streams').sourceSets.test.output
+    testImplementation rootProject.project(':streams').sourceSets.test.output
     testImplementation project(':streams:streams-scala')
     testImplementation project(':test-common:test-common-runtime')
     testImplementation project(':tools')
@@ -3626,7 +3627,7 @@ project(':jmh-benchmarks') {
 
   tasks.withType(JavaCompile) {
     // Suppress warning caused by code generated by jmh: `warning: [cast] redundant cast to long`
-    options.compilerArgs << "-Xlint:-cast"
+    options.compilerArgs.add("-Xlint:-cast")
   }
 
   jar {
